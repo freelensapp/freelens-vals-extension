@@ -11,61 +11,36 @@
 A [Freelens](https://freelens.app) extension for
 [vals-operator](https://github.com/digitalis-io/vals-operator), the Kubernetes
 operator that syncs secrets from the backends of
-[vals](https://github.com/helmfile/vals), such as HashiCorp Vault, AWS Secrets
-Manager or GCP Secret Manager, into Kubernetes `Secret`s.
+[vals](https://github.com/helmfile/vals), such as HashiCorp Vault, OpenBao,
+AWS Secrets Manager or GCP Secret Manager, into Kubernetes `Secret`s, and
+issues database credentials from the database secrets engine of Vault or
+OpenBao.
 
-The extension adds a "Vals" entry to the cluster sidebar, with a list page for
-each of the operator's resources, and a details panel for each:
+The extension lives in the cluster sidebar under **Vals**: **Vals Secrets**
+and **DB Secrets**, each object with the `Secret` it writes. Each kind has a
+details panel, next to the printer columns, the conditions and the events
+that Freelens shows for any custom resource: the annotations of the written
+`Secret`, such as the time of its last update or the lease of the database
+credentials, the `ref` of every data source, the templates, the databases
+whose password the operator updates, the workloads it restarts, and a custom
+target with its last apply. The written `Secret`, the rollout targets and the
+custom target link to their details in Freelens. The menu of a `ValsSecret`
+refreshes it: vals-operator reads the backend again, without waiting for the
+TTL.
 
-- **Vals Secrets**: the `Secret` that a `ValsSecret` writes, and the number
-  of its data keys.
-  The details show the annotations of the written `Secret` or custom target,
-  such as the time of the last update, the `ref` of every data source, the
-  templates, the databases whose password the operator updates, the rollout
-  targets, the custom target and its last apply, the conditions, and the
-  last requested and handled refresh.
-- **DB Secrets**: the `Secret` that a `DbSecret` writes, the Vault mount and
-  role that issue its credentials, and whether the operator renews their
-  lease. The details show the annotations of the `Secret`, with its lease and
-  expiry, the templates and the rollout targets as well.
+Of the objects that the operator writes, the extension reads the metadata
+only: it never reads the data of a `Secret`, and shows the reference of a
+secret, never its value.
 
-The written `Secret` and the rollout targets link to their details in
-Freelens. Of the objects that the operator writes, the extension reads the
-metadata only: it never reads the data of a `Secret`, and shows the reference
-of a secret, never its value.
+![The Vals Secrets of a cluster, each with the Secret it writes and the number of its data keys, dark theme](docs/screenshots/vals-secrets-dark.png)
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/vals-secret-details-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/vals-secret-details-light.png">
-  <img
-    alt="The Vals Secrets list with the details of a ValsSecret: its Secret and the Secret's annotations, the references of its data and a template"
-    src="docs/screenshots/vals-secret-details-light.png"
-  >
-</picture>
+![The details of a ValsSecret: its Secret with the Secret's annotations, its refresh, the references of its data and a template, dark theme](docs/screenshots/vals-secret-details-dark.png)
 
-### Refresh
+![The menu of a ValsSecret, with Refresh next to the items of Freelens, dark theme](docs/screenshots/vals-secret-menu-dark.png)
 
-A `ValsSecret` has a "Refresh" action, as an icon in the toolbar of its
-details and in the menu of its row in the list. It asks vals-operator to read
-the backend again on the next reconcile, without waiting for the TTL and
-without a change of the spec: it sets the annotation
-`vals-operator.digitalis.io/refresh-requested-at` to the current time. The
-`Secret`, or the custom target, is rewritten, and its rollouts run, only when
-the data changed.
+![The details of a ValsSecret with a custom target: the ConfigMap it renders, and the one it wrote with its last apply, dark theme](docs/screenshots/vals-secret-target-dark.png)
 
-The action needs vals-operator v0.14.0 or newer, which records the request it
-handled in `status.lastHandledRefreshAt`, after the backend was read and the
-`Secret` or target written. Until then the refresh is pending: the action is
-disabled, so that a click is one read of the backend, and the details show
-the requested refresh as "Pending". A failed read stays pending and the
-operator retries it. An older operator ignores the annotation, so there the
-action stays disabled after the first click. The same happens with the
-`ValsSecret` CRD of an older release, which cannot store
-`status.lastHandledRefreshAt`: apply the CRD of v0.14.0 together with the
-operator.
-
-The action covers `ValsSecret` only. A `DbSecret` has none: a refresh there
-would issue new credentials and revoke the old lease.
+![The DB Secrets of a cluster and the details of one: its Secret with the lease of the credentials, the Vault mount and role, and the workload it restarts, dark theme](docs/screenshots/db-secret-details-dark.png)
 
 ## Requirements
 
@@ -78,28 +53,25 @@ would issue new credentials and revoke the old lease.
 The resources of [vals-operator](https://github.com/digitalis-io/vals-operator)
 v0.14.0:
 
-| API Group      | API Version | Kind         | Scope      |
-| -------------- | ----------- | ------------ | ---------- |
-| `digitalis.io` | v1          | `ValsSecret` | Namespaced |
-| `digitalis.io` | v1beta1     | `DbSecret`   | Namespaced |
+| API Group      | API Version | Kind         | Scope      | Shown in     |
+| -------------- | ----------- | ------------ | ---------- | ------------ |
+| `digitalis.io` | v1          | `ValsSecret` | Namespaced | Vals Secrets |
+| `digitalis.io` | v1beta1     | `DbSecret`   | Namespaced | DB Secrets   |
 
-To install the Custom Resource Definitions without the operator, for example
-on a test cluster, run:
+When the cluster does not serve a kind, its page says so. While the extension
+is enabled, the two kinds are left out of the Custom Resources tree of the
+cluster sidebar, so each of them is listed once, under Vals.
 
-```sh
-kubectl apply -k examples/crds
-```
+## Permissions
 
-Test objects, in the namespace `vals-example`: a `ValsSecret` with data,
-templates, a database and a rollout target, a `ValsSecret` with a custom
-target, and a `DbSecret`:
-
-```sh
-kubectl apply -k examples/test
-```
-
-Without the operator they are not reconciled: they write no `Secret` and get
-no status.
+The pages list and watch `valssecrets` and `dbsecrets`. The details of an
+object read the annotations of the `Secret` it writes, or of its custom
+target, as the metadata of that one object, found by name: that needs `list`
+on `secrets`, or on the kind of the target, in its namespace, and without it
+the annotations are left out. Refresh patches an annotation of the
+`ValsSecret`, so it needs `patch` on `valssecrets` in its namespace; without
+it, a notification shows the error of the patch. Nothing else writes to the
+cluster.
 
 ## Install
 
@@ -135,6 +107,120 @@ directory with `package.json`, and press Install. Freelens runs the extension
 from that directory, from the files in `dist/`, and lists it as unverified.
 This is how you work on the extension: see
 [Development loop](#development-loop).
+
+## Getting started
+
+The Custom Resource Definitions of vals-operator v0.14.0 and test objects
+are in `examples/`. To install the CRDs without the operator, for example on
+a test cluster, run:
+
+```sh
+kubectl apply -k examples/crds
+```
+
+Then the test objects, in the namespace `vals-example`:
+
+```sh
+kubectl apply -k examples/test
+```
+
+| File                     | Objects                                                                                                                                                                                                  |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `valssecret.yaml`        | the ValsSecret `test`, which writes the Secret `test-credentials` from Vault and AWS Secrets Manager, with a template, updates the password of a PostgreSQL user, and restarts the Deployment `test-app` |
+| `valssecret-target.yaml` | the ValsSecret `test-target`, which renders its data into the ConfigMap `test-config` in place of a Secret                                                                                               |
+| `dbsecret.yaml`          | the DbSecret `test`, which writes the Secret `test-db-credentials` from the database secrets engine of Vault, renews the lease of the credentials, and restarts the StatefulSet `test-worker`            |
+
+Without the operator they are not reconciled: they write no `Secret` and get
+no status.
+
+Open the cluster in Freelens. The Vals pages list the objects; the details of
+the ValsSecret `test` show the references of its data, its template, its
+database and the Deployment it restarts, and those of `test-target` the
+ConfigMap it renders.
+On a cluster where vals-operator runs with a backend, as in its
+[quick start](https://github.com/digitalis-io/vals-operator#quick-start), the
+details show the annotations of each written `Secret` too, and **Refresh** in
+the menu of a `ValsSecret` reads its backend again: the details show the
+refresh as Pending until the operator has handled it.
+
+## Features
+
+### Lists
+
+- **Vals Secrets**: Name, Namespace, Secret, Data and Age. Secret is the
+  `Secret` that the `ValsSecret` writes, `spec.name` or else the name of the
+  object, or `-` for a custom target; Data is the number of its data keys.
+- **DB Secrets**: Name, Namespace, Secret, Vault Mount, Vault Role, Renew and
+  Age: the `Secret` that the `DbSecret` writes, the mount of the database
+  secrets engine and the role that issue its credentials, and whether the
+  operator renews their lease.
+
+Every column sorts its list. The search matches the name of the `Secret` as
+well, and in DB Secrets the mount and the role.
+
+### Details
+
+Each kind has a details panel in the drawer, next to what Freelens shows for
+any custom resource: the printer columns of its CRD, the conditions and the
+events.
+
+- **ValsSecret**:
+  - the `Secret` it writes, as a link, with the annotations of the `Secret`,
+    such as the time of its last update, and its type and TTL;
+  - Secret Generation, the generation of the `ValsSecret` last applied to its
+    `Secret`, the refresh last requested, marked Pending until the operator
+    has handled it, and the one last handled (see
+    [Write actions](#write-actions));
+  - Data: each key with the `ref` of its source and its encoding;
+  - the templates, in a read-only editor;
+  - Database, for each database whose password the operator updates: its
+    driver, hosts and port, the keys of the username and the password, and
+    the `Secret` with the login credentials, as a link;
+  - Rollout: the Deployments and StatefulSets that the operator restarts when
+    the `Secret` changes, as links;
+  - Target and Target Status, for a custom target: the resource it renders,
+    with its mode, labels, annotations and template, and the resource
+    written, as a link, with its annotations, the hash of its body and its
+    last apply.
+- **DbSecret**: the `Secret` it writes, as a link, with the annotations of
+  the `Secret`, such as the lease of the credentials, its duration and its
+  expiry, and the time of the last update; the Vault mount and role; whether
+  the operator renews the lease; the templates and the rollout targets.
+
+### Write actions
+
+**Refresh**, an icon in the toolbar of the details of a `ValsSecret` and an
+item in the menu of its row, asks vals-operator to read the backend again on
+the next reconcile, without waiting for the TTL and without a change of the
+spec: it sets the annotation `vals-operator.digitalis.io/refresh-requested-at`
+to the current time. The `Secret`, or the custom target, is rewritten, and
+its rollouts run, only when the data changed.
+
+The action needs vals-operator v0.14.0 or newer, which records the request it
+handled in `status.lastHandledRefreshAt`, after the backend was read and the
+`Secret` or target written. Until then the refresh is pending: the action is
+disabled, so that a click is one read of the backend, and the details show
+the requested refresh as "Pending". A failed read stays pending and the
+operator retries it. An older operator ignores the annotation, so there the
+action stays disabled after the first click. The same happens with the
+`ValsSecret` CRD of an older release, which cannot store
+`status.lastHandledRefreshAt`: apply the CRD of v0.14.0 together with the
+operator. When the patch fails, for example without the permission to patch
+the object, a notification says why.
+
+The action covers `ValsSecret` only. A `DbSecret` has none: a refresh there
+would issue new credentials and revoke the old lease.
+
+## Limits
+
+- **No forms.** The extension creates no object and edits no field besides
+  the refresh annotation; the editor of Freelens, or `kubectl`, does the
+  rest.
+- **Annotations read with the object.** The annotations of the written
+  `Secret` or target are read when the details open, and again when the
+  `ValsSecret` or `DbSecret` changes. A rewrite that leaves the object as it
+  is, such as a read of the backend at the end of the TTL or the renewal of a
+  lease, shows the next time the details open.
 
 ## Build from the source
 
