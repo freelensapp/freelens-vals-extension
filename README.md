@@ -32,6 +32,8 @@ Of the objects that the operator writes, the extension reads the metadata
 only: it never reads the data of a `Secret`, and shows the reference of a
 secret, never its value.
 
+[Video Demo](https://github.com/user-attachments/assets/605ff6cc-c82b-400d-8b91-92241f9d6a00)
+
 ![The Vals Secrets of a cluster, each with the Secret it writes and the number of its data keys, dark theme](docs/screenshots/vals-secrets-dark.png)
 
 ![The details of a ValsSecret: its Secret with the Secret's annotations, its refresh, the references of its data and a template, dark theme](docs/screenshots/vals-secret-details-dark.png)
