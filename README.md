@@ -48,7 +48,7 @@ secret, never its value.
 
 ## Requirements
 
-- Freelens >= 2.0.0
+- Freelens >= 2.2.0
 - Kubernetes >= 1.24
 - vals-operator >= 0.14.0 for the Refresh action
 

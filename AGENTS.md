@@ -24,7 +24,7 @@ describe it follow the template's `AGENTS.md`; a change to that setup starts
 there, and is copied here.
 
 - **Language**: TypeScript 7.x
-- **Runtime**: Freelens >= 2.0.0 (extension API v2)
+- **Runtime**: Freelens >= 2.2.0 (extension API v2)
 - **Toolchain**: Node.js 24.x, pnpm 12.x, yq 4.x and cosign 3.x (`mise.toml`
   with `mise.lock`; Node also in `.nvmrc`)
 - **Package manager**: pnpm 12.x (`packageManager`)
@@ -165,7 +165,7 @@ src/
   renderer/pages/                # List page per kind, their tests and their CSS module
   renderer/details/              # Details panel per kind, the parts they share and their CSS module
   renderer/menus/                # Refresh menu item of a ValsSecret, patchObject, their tests and their CSS module
-  renderer/components/           # getServedStore and KindNotServed, ErrorBoundary and its registration wrappers, ErrorPage
+  renderer/components/           # getServedStore and KindNotServed
   renderer/icons/                # SVG icons, imported with ?raw
   renderer/vars.scss             # SCSS variables
   common/                        # No source; its tsconfig.json stays for the editor and the environment tests
@@ -279,8 +279,8 @@ does a `ValsSecret` CRD older than v0.14.0 (`manageCrds: false`), which prunes
 request, keeps the value in memory and logs that the CRD needs updating, but
 the status never shows it, and the tooltips name both causes. The
 details show the requested and the handled value, with a "Pending" badge. The
-patch runs in `onClick`, where an error does not reach the error boundary, so
-`patchObject` (`src/renderer/menus/patch-object.ts`) shows a failure with
+patch runs in `onClick`, where an error does not reach the host's error
+boundary, so `patchObject` (`src/renderer/menus/patch-object.ts`) shows a failure with
 `Notifications.error`. `DbSecret` has no such item: a refresh there would issue
 new credentials and revoke the old lease, and the operator does not read the
 annotation on it. The deprecated `vals-operator.digitalis.io/force` is not
@@ -401,28 +401,20 @@ it: they move when a release changes the CRDs.
 ## Renderer Components
 
 - Pages and details panels are `observer` components from `mobx-react`, which the build maps to the host's copy.
-- Every page, details panel and menu item renders inside an `ErrorBoundary` from
-  `src/renderer/components/error-boundary.tsx`, a class component of the host's React with `getDerivedStateFromError`
-  and `componentDidCatch`. It logs what its children throw while React renders them with `extension.name` and the
-  component stack, and renders `ErrorPage` in place of a page or a details panel, and nothing in place of a menu item,
-  where an error page does not fit. A details panel or menu item renders again when the host passes a new `object`,
-  which is the boundary's reset key.
-  - The boundary is applied where the registrations are made: `clusterPages`, `kubeObjectDetailItems` and
-    `kubeObjectMenuItems` are mapped through `withPageErrorBoundary`, `withDetailsErrorBoundary` and
-    `withMenuItemErrorBoundary`, each taking `this` and a registration, so an entry added to a field is wrapped as well.
-    A `globalPages` field is mapped through `withPageErrorBoundary` too. Each field is annotated with its type from
-    `Renderer.LensExtension` (`clusterPages: Renderer.LensExtension["clusterPages"] = [...]`), because the mapping
-    refers to `this`, and its type would otherwise depend on itself.
-  - The wrappers take the registration that `Renderer.K8sApi.detailsFor` and `menuItemFor` built, so the helpers check
-    each component against its model first, with no cast.
-  - A `try`/`catch` around the call of a component is not enough. It sees only what the call throws, and the errors
-    that matter come later: a child component throws when React renders it, and a callback such as
-    `renderTableContents`, `getItems` or `customizeHeader` of `KubeObjectListLayout` throws when the host calls it from
-    its own render. Such an error goes up to the nearest boundary of the host: the one around the main area of a
-    cluster for a list page, and the one around the whole cluster frame for a details panel or a menu item, because the
-    host has none around the details drawer or a menu item of an extension.
-  - The boundary has no decorators and no `observer`; it reads no observable, and the components inside it are
-    observers of their own.
+- The host renders every component the extension registers inside an error boundary of its own, from Freelens 2.2 on
+  (contract C6 of `api.md`), so the extension wraps none and has no boundary of its own. An error a component throws
+  while React renders it, in a lifecycle method or in an effect, replaces that component alone, and the host's UI
+  around it stays: the host's error view, the one of `Renderer.Component.ErrorBoundary`, takes the place of a page or
+  a panel, and nothing that of a menu item, a preference's `Input` or `Hint`, a sidebar icon or another small slot.
+  The host logs the error with the extension's name, the field and the component stack. A details panel or a menu
+  item that failed renders again when the host passes a new `object`, any other component when the host mounts it
+  again.
+  - The boundary also catches what a callback such as `renderTableContents`, `getItems` or `customizeHeader` of
+    `KubeObjectListLayout` throws: the host calls it while it renders a component inside the extension's page.
+  - An error in an event handler or in asynchronous code, such as a failed `store.patch` of a menu item's `onClick`,
+    does not reach a boundary and stays the extension's to handle.
+  - On a release before 2.2 the same error replaces the host's nearest boundary, often the whole root window or the
+    whole cluster view, so `engines.freelens` does not admit one (`^2.2.0`).
 - Pages, details and menu items import their CSS module for the class names only, with no `?inline` import and no
   `<style>` tag; the rules reach the page through `renderer.css` (see "CSS"). SCSS variables are in
   `src/renderer/vars.scss`, used with `@use "../vars"`.
@@ -499,9 +491,10 @@ mechanism; this is the list to check a change against.
   them, or a method the host calls from its own derivations (`getItems` and
   `customizeHeader` of `KubeObjectListLayout`), throws
   `[mobx-react] Cannot read "X.props" in a reactive context` when the page
-  renders, and the host shows its "App crash" page. The type check, the build
-  and unit tests in a Node environment pass. Read the values in `render()` and
-  hand them to the callback, or make the component a function component
+  renders, and the host shows its error view in place of the page. The type
+  check, the build and unit tests in a Node environment pass. Read the values
+  in `render()` and hand them to the callback, or make the component a
+  function component
   ("MobX 7 and mobx-react 10 (standard decorators only)" in Freelens's
   `migrating-from-v1.md`).
 - **A memo over a store's items is keyed on something that changes with
@@ -521,14 +514,6 @@ mechanism; this is the list to check a change against.
   release, inside the effect. The production build has no `StrictMode`, so
   only Freelens dev shows it, and only in a view that loads stores no other
   page has loaded before it.
-- **Every page, details panel and menu item inside an error boundary.** A
-  `try`/`catch` around the call of a component catches only what the call
-  throws, not what a child throws when React renders it or what a callback of
-  `KubeObjectListLayout` throws from the host's render. Such an error replaces
-  the main area with the host's error, or, from a details panel or a menu item,
-  the whole cluster view with the host's crash page. Map `clusterPages`,
-  `kubeObjectDetailItems` and `kubeObjectMenuItems` through their wrappers in
-  `error-boundary.tsx` ("Renderer Components").
 - **A cluster page gets the extension from its registration.** The host passes
   `params` only. The type check rejects a page that requires another prop, but
   not one that declares it optional ("Renderer Components").
@@ -929,7 +914,7 @@ it with Playwright's `chromium.connectOverCDP` on the port that script opens
 Freelens and no file of its checkout; Freelens dev is the only dependency, and
 it is not in `package.json`. `playwright` is a devDependency at the version of
 Freelens's catalog. The workflow builds the extension, checks out Freelens at
-each release tag of its matrix (`v2.0.0`, `v2.1.0`), starts `pnpm dev` there in the background under `xvfb-run`, with its output in
+each release tag of its matrix (`v2.2.0`), starts `pnpm dev` there in the background under `xvfb-run`, with its output in
 a file and a fresh profile in `FREELENS_INTEGRATION_TESTING_DIR`, waits until
 the CDP endpoint answers, and runs `pnpm test:integration` here. The job
 `integration tests` waits for every job of the matrix and fails when one of
@@ -950,8 +935,8 @@ either process:
   shows a row for each test object with the cells of the extension's columns
   (the written `Secret`, the data count, the Vault mount and role), and the
   details of one object show the extension's panel, with its `Secret` or
-  `Vault Mount` item, and no error page of the error boundary. The Refresh
-  icon in the toolbar of the details of a `ValsSecret` sets the
+  `Vault Mount` item, and no error view of the host's error boundary. The
+  Refresh icon in the toolbar of the details of a `ValsSecret` sets the
   `refresh-requested-at` annotation, read back through the cluster; no
   operator runs, so the request stays pending, and the test checks that the
   item is then disabled and the details show it as pending. Each view is an
@@ -979,7 +964,12 @@ running. The renderer's console carries the errors of the root frame and of
 every cluster frame; the main log is read from the file that
 `FREELENS_MAIN_LOG` names, from its size when the session started, and every
 line that starts with `error:` counts, also after a task prefix that turbo
-may add, such as `freelens:dev:`, except
+may add, such as `freelens:dev:`. So does a line that starts with
+`Error sending from <name>:`, such as `Error sending from webContents:` or
+`Error sending from webFrameMain:`, which Electron writes to stderr when IPC
+cannot send a message. It is outside the logger of Freelens and not in
+`lens.log`, only in the output of `pnpm dev`, which is the main log of the
+workflow. The one exception is
 `proxy_server.go:… Error while proxying request: context canceled`, which the
 Kubernetes proxy of Freelens logs for a request that the renderer aborts.
 Freelens dev renders in `React.StrictMode`, which mounts every view twice and
@@ -1045,7 +1035,12 @@ nothing about the extension, and the session no longer collects them.
 The code the sessions share is in `integration/__tests__/extension-helpers.ts`:
 connecting to the app with the error collector, installing the extension,
 connecting and disconnecting the kind cluster, kubectl, and the selectors. Its
-name does not match `*.tests.ts`, so Vitest does not collect it.
+name does not match `*.tests.ts`, so Vitest does not collect it. The Extensions
+page lists the installed extensions as cards, and the helpers take the
+extension's card by its test id and by its heading. This extension has a name
+of its own in the marketplace, "Vals-Operator", which the heading shows, with
+the package name in the heading's `title` attribute; an extension without one
+shows the package name, and the helpers match either.
 `integration/tsconfig.json` compiles the directory with Node and the DOM,
 because the callbacks of `page.evaluate` run in the page, and with the types
 of `@freelensapp/extensions`, which declare `globalThis.FreelensExtensionApi`
@@ -1199,9 +1194,8 @@ syncs of the dev profile" in Freelens's `DEVELOPMENT.md`).
    `dist/`.
 2. On the Extensions page, enter the checkout's directory and press
    "Install". Freelens then asks whether to load the extension in place;
-   confirm that too. The table lists the extension as enabled, with
-   "development" in the version column and `Loaded from <directory>` in its
-   title.
+   confirm that too. The card of the extension shows it as enabled, with
+   the directory as its source in the collapsed details.
 3. A rebuild, by `pnpm build` or by `pnpm dev` of the extension, reloads it
    once in the root frame and once in each cluster frame.
 
