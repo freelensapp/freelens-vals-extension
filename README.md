@@ -35,26 +35,64 @@ secret, never its value.
 
 [Video Demo](https://github.com/user-attachments/assets/605ff6cc-c82b-400d-8b91-92241f9d6a00)
 
-![The Vals Secrets of a cluster, each with the Secret it writes and the number of its data keys, dark theme](docs/screenshots/vals-secrets-dark.png)
+### Example screens
 
-![The details of a ValsSecret: its Secret with the Secret's annotations, its refresh, the references of its data and a template, dark theme](docs/screenshots/vals-secret-details-dark.png)
+<picture>
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="https://github.com/freelensapp/freelens-vals-extension/raw/main/docs/screenshots/vals-secrets-dark.png"
+  >
+  <source
+    media="(prefers-color-scheme: light)"
+    srcset="https://github.com/freelensapp/freelens-vals-extension/raw/main/docs/screenshots/vals-secrets-light.png"
+  >
+  <img
+    alt="The Vals Secrets of a cluster, each with the Secret it writes and the number of its data keys"
+    src="https://github.com/freelensapp/freelens-vals-extension/raw/main/docs/screenshots/vals-secrets-dark.png"
+  >
+</picture>
 
-![The menu of a ValsSecret, with Refresh next to the items of Freelens, dark theme](docs/screenshots/vals-secret-menu-dark.png)
+<picture>
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="https://github.com/freelensapp/freelens-vals-extension/raw/main/docs/screenshots/vals-details-dark.png"
+  >
+  <source
+    media="(prefers-color-scheme: light)"
+    srcset="https://github.com/freelensapp/freelens-vals-extension/raw/main/docs/screenshots/vals-details-light.png"
+  >
+  <img
+    alt="The details of a ValsSecret: its Secret with the Secret's annotations, its refresh, the references of its data and a template"
+    src="https://github.com/freelensapp/freelens-vals-extension/raw/main/docs/screenshots/vals-details-dark.png"
+  >
+</picture>
 
-![The details of a ValsSecret with a custom target: the ConfigMap it renders, and the one it wrote with its last apply, dark theme](docs/screenshots/vals-secret-target-dark.png)
-
-![The DB Secrets of a cluster and the details of one: its Secret with the lease of the credentials, the Vault mount and role, and the workload it restarts, dark theme](docs/screenshots/db-secret-details-dark.png)
+<picture>
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="https://github.com/freelensapp/freelens-vals-extension/raw/main/docs/screenshots/db-details-dark.png"
+  >
+  <source
+    media="(prefers-color-scheme: light)"
+    srcset="https://github.com/freelensapp/freelens-vals-extension/raw/main/docs/screenshots/db-details-light.png"
+  >
+  <img
+    alt="The DB Secrets of a cluster and the details of one: its Secret with the lease of the credentials, the Vault mount and role, and the workload it restarts"
+    src="https://github.com/freelensapp/freelens-vals-extension/raw/main/docs/screenshots/db-details-dark.png"
+  >
+</picture>
 
 ## Requirements
 
-- Freelens >= 2.2.0
+- Freelens >= 2.2.0; for Freelens 2.0 and 2.1, use release
+  [1.1.0](https://github.com/freelensapp/freelens-vals-extension/releases/tag/v1.1.0)
 - Kubernetes >= 1.24
-- vals-operator >= 0.14.0 for the Refresh action
+- vals-operator >= 0.12.0, and >= 0.14.0 for the Refresh action
 
 ## Supported APIs
 
 The resources of [vals-operator](https://github.com/digitalis-io/vals-operator)
-v0.14.0:
+v0.14.0, which are the same in v0.15.0:
 
 | API Group      | API Version | Kind         | Scope      | Shown in     |
 | -------------- | ----------- | ------------ | ---------- | ------------ |
@@ -94,8 +132,8 @@ Alternatively, open the following URL in the browser to install directly:
 
 Each [release](https://github.com/freelensapp/freelens-vals-extension/releases)
 has the extension as `freelensapp-vals-extension-<version>.tgz`, with its
-checksum in `freelensapp-vals-extension-<version>.tgz.sha256`. Use a
-release whose major version matches your Freelens version.
+checksum in `freelensapp-vals-extension-<version>.tgz.sha256`. See
+[Requirements](#requirements) for the release that fits your Freelens.
 
 - Enter the URL of the `.tgz` asset and press Install. Freelens downloads the
   `.tgz.sha256` next to it and checks the tarball against it.
@@ -348,7 +386,8 @@ pnpm test:integration
 The tests install the checkout in place, replacing any other installation of
 the extension in Freelens dev. They delete the `valssecrets.digitalis.io` and
 `dbsecrets.digitalis.io` CRDs, and with them every `ValsSecret` and
-`DbSecret`, so use a kind cluster with nothing worth keeping. Without Freelens dev or the cluster the tests are skipped.
+`DbSecret`, so use a kind cluster with nothing worth keeping. Without Freelens
+dev or the cluster the tests are skipped.
 
 Optional variables:
 
