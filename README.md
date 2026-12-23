@@ -47,14 +47,15 @@ secret, never its value.
 
 ## Requirements
 
-- Freelens >= 2.2.0
+- Freelens >= 2.2.0; for Freelens 2.0 and 2.1, use release
+  [1.1.0](https://github.com/freelensapp/freelens-vals-extension/releases/tag/v1.1.0)
 - Kubernetes >= 1.24
-- vals-operator >= 0.14.0 for the Refresh action
+- vals-operator >= 0.12.0, and >= 0.14.0 for the Refresh action
 
 ## Supported APIs
 
 The resources of [vals-operator](https://github.com/digitalis-io/vals-operator)
-v0.14.0:
+v0.14.0, which are the same in v0.15.0:
 
 | API Group      | API Version | Kind         | Scope      | Shown in     |
 | -------------- | ----------- | ------------ | ---------- | ------------ |
@@ -94,8 +95,8 @@ Alternatively, open the following URL in the browser to install directly:
 
 Each [release](https://github.com/freelensapp/freelens-vals-extension/releases)
 has the extension as `freelensapp-vals-extension-<version>.tgz`, with its
-checksum in `freelensapp-vals-extension-<version>.tgz.sha256`. Use a
-release whose major version matches your Freelens version.
+checksum in `freelensapp-vals-extension-<version>.tgz.sha256`. See
+[Requirements](#requirements) for the release that fits your Freelens.
 
 - Enter the URL of the `.tgz` asset and press Install. Freelens downloads the
   `.tgz.sha256` next to it and checks the tarball against it.
@@ -348,7 +349,8 @@ pnpm test:integration
 The tests install the checkout in place, replacing any other installation of
 the extension in Freelens dev. They delete the `valssecrets.digitalis.io` and
 `dbsecrets.digitalis.io` CRDs, and with them every `ValsSecret` and
-`DbSecret`, so use a kind cluster with nothing worth keeping. Without Freelens dev or the cluster the tests are skipped.
+`DbSecret`, so use a kind cluster with nothing worth keeping. Without Freelens
+dev or the cluster the tests are skipped.
 
 Optional variables:
 
