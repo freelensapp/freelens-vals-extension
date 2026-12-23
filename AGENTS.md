@@ -950,8 +950,8 @@ either process:
   shows a row for each test object with the cells of the extension's columns
   (the written `Secret`, the data count, the Vault mount and role), and the
   details of one object show the extension's panel, with its `Secret` or
-  `Vault Mount` item, and no error page of the error boundary. The Refresh
-  icon in the toolbar of the details of a `ValsSecret` sets the
+  `Vault Mount` item, and no error view of the host's error boundary. The
+  Refresh icon in the toolbar of the details of a `ValsSecret` sets the
   `refresh-requested-at` annotation, read back through the cluster; no
   operator runs, so the request stays pending, and the test checks that the
   item is then disabled and the details show it as pending. Each view is an
@@ -979,7 +979,12 @@ running. The renderer's console carries the errors of the root frame and of
 every cluster frame; the main log is read from the file that
 `FREELENS_MAIN_LOG` names, from its size when the session started, and every
 line that starts with `error:` counts, also after a task prefix that turbo
-may add, such as `freelens:dev:`, except
+may add, such as `freelens:dev:`. So does a line that starts with
+`Error sending from <name>:`, such as `Error sending from webContents:` or
+`Error sending from webFrameMain:`, which Electron writes to stderr when IPC
+cannot send a message. It is outside the logger of Freelens and not in
+`lens.log`, only in the output of `pnpm dev`, which is the main log of the
+workflow. The one exception is
 `proxy_server.go:… Error while proxying request: context canceled`, which the
 Kubernetes proxy of Freelens logs for a request that the renderer aborts.
 Freelens dev renders in `React.StrictMode`, which mounts every view twice and
@@ -1045,7 +1050,12 @@ nothing about the extension, and the session no longer collects them.
 The code the sessions share is in `integration/__tests__/extension-helpers.ts`:
 connecting to the app with the error collector, installing the extension,
 connecting and disconnecting the kind cluster, kubectl, and the selectors. Its
-name does not match `*.tests.ts`, so Vitest does not collect it.
+name does not match `*.tests.ts`, so Vitest does not collect it. The Extensions
+page lists the installed extensions as cards, and the helpers take the
+extension's card by its test id and by its heading. This extension has a name
+of its own in the marketplace, "Vals-Operator", which the heading shows, with
+the package name in the heading's `title` attribute; an extension without one
+shows the package name, and the helpers match either.
 `integration/tsconfig.json` compiles the directory with Node and the DOM,
 because the callbacks of `page.evaluate` run in the page, and with the types
 of `@freelensapp/extensions`, which declare `globalThis.FreelensExtensionApi`
@@ -1199,9 +1209,8 @@ syncs of the dev profile" in Freelens's `DEVELOPMENT.md`).
    `dist/`.
 2. On the Extensions page, enter the checkout's directory and press
    "Install". Freelens then asks whether to load the extension in place;
-   confirm that too. The table lists the extension as enabled, with
-   "development" in the version column and `Loaded from <directory>` in its
-   title.
+   confirm that too. The card of the extension shows it as enabled, with
+   the directory as its source in the collapsed details.
 3. A rebuild, by `pnpm build` or by `pnpm dev` of the extension, reloads it
    once in the root frame and once in each cluster frame.
 
