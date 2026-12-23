@@ -164,7 +164,6 @@ src/
   renderer/api/types.ts          # The CRD metadata type and the rollout target shared by the models
   renderer/pages/                # List page per kind, their tests and their CSS module
   renderer/details/              # Details panel per kind, the parts they share and their CSS module
-  renderer/printer-columns.tsx   # The printer columns of a ValsSecret as the extension shows them, with their test
   renderer/menus/                # Refresh menu item of a ValsSecret, patchObject, their tests and their CSS module
   renderer/components/           # getServedStore and KindNotServed
   renderer/icons/                # SVG icons, imported with ?raw
@@ -300,17 +299,18 @@ The host shows the printer columns of a custom resource
 panel of the extension, each with its raw value. `customResourceColumns`, built
 with `Renderer.K8sApi.columnsFor`, changes that per model: `{ hidden: true }`
 leaves a column out, and `{ Render }` renders it with a component. It has one
-entry, for `ValsSecret`, with the columns of
-`src/renderer/printer-columns.tsx`; `DbSecret` has no printer columns.
+entry, for `ValsSecret`, which hides both of its columns; `DbSecret` has no
+printer columns. A hidden column needs its value elsewhere in the details, or
+they do not show it at all:
 
-- `Target`, the kind of the custom target, is hidden, because "Target Status" of
-  the panel shows it with a link to the object. A hidden column needs its value
-  in the panel, or the details do not show it anywhere.
-- `Ready` is a badge in the color of its status, through the global classes
-  `success`, `error` and `warning` of the host's `app.scss`. The operator sets
-  the conditions only with `spec.target`, and the host renders the row of a
-  column whatever its `Render` returns, so the component returns `-` without
-  the condition.
+- `Target`, the kind of the custom target, is in "Target Status" of the panel,
+  with a link to the object.
+- `Ready` is in the conditions of the host, right below the printer columns, as
+  a colored badge with the reason and the message in its tooltip.
+
+The operator sets both only with `spec.target`, and the host renders the row of
+a column whatever its `Render` returns, so a rendered column would leave an
+empty row in the details of every other `ValsSecret`.
 
 The key is the `name` of the column exactly as the CRD writes it. The host
 ignores a name that the CRD does not have, without a log line, so that one
@@ -394,8 +394,8 @@ A new kind, or a new version of a kind, takes the same set of files as
 4. **The details panel** per version in `src/renderer/details/`, registered in
    `kubeObjectDetailItems` with `Renderer.K8sApi.detailsFor` and the version's
    model class. For the printer columns of the version, an entry of
-   `customResourceColumns` hides the ones the panel shows too and renders the
-   ones whose raw value says little.
+   `customResourceColumns` hides the ones the details show elsewhere and
+   renders the ones whose raw value says little.
 5. **Menu items** per version in `src/renderer/menus/`, registered in
    `kubeObjectMenuItems` with `Renderer.K8sApi.menuItemFor` and the version's
    model class, only for what the resource supports: a
@@ -508,12 +508,13 @@ mechanism; this is the list to check a change against.
 - **No instance method on a KubeObject subclass.** The objects from the host
   do not have it, and the call throws. Nothing checks it
   ("CRD KubeObject Pattern").
-- **A printer column is named as in the CRD, and a hidden one is in the
-  panel.** The host ignores a key of `customResourceColumns` that is no `name`
-  of a printer column, and shows the column its own way. A hidden column whose
-  value the panel does not show is missing from the details. Only a cluster with
-  the CRD shows either; the integration test of the `ValsSecret` details checks
-  the names ("CRD KubeObject Pattern").
+- **A printer column is named as in the CRD, and the value of a hidden one is
+  elsewhere in the details.** The host ignores a key of
+  `customResourceColumns` that is no `name` of a printer column, and shows the
+  column its own way. A hidden column whose value neither the panel nor the
+  host's conditions show is missing from the details. Only a cluster with the
+  CRD shows either; the integration test of the `ValsSecret` details checks the
+  names ("CRD KubeObject Pattern").
 - **A component that chooses the version through `getStore()` is an
   `observer`.** The host registers a CRD's APIs after the cluster frame has
   loaded the CRDs; a component that is not an `observer` and rendered before
@@ -970,9 +971,8 @@ either process:
   (the written `Secret`, the data count, the Vault mount and role), and the
   details of one object show the extension's panel, with its `Secret` or
   `Vault Mount` item, and no error view of the host's error boundary. The
-  printer columns above the panel of the `ValsSecret` are `Ready` alone, which
-  reads `-` as no operator sets the condition: the row of a column that the
-  registration misses would be there with no text. The
+  host shows no printer column above the panel of the `ValsSecret`: the row of
+  a column that the registration misses would be there with no text. The
   Refresh icon in the toolbar of the details of a `ValsSecret` sets the
   `refresh-requested-at` annotation, read back through the cluster; no
   operator runs, so the request stays pending, and the test checks that the

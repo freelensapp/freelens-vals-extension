@@ -12,7 +12,6 @@ import { ValsIcon } from "./icons";
 import { ValsSecretRefreshMenuItem } from "./menus/vals-secret-refresh-menu-item";
 import { DbSecretsPage } from "./pages/db-secrets-page";
 import { ValsSecretsPage } from "./pages/vals-secrets-page";
-import { valsSecretColumns } from "./printer-columns";
 
 export default class ValsRenderer extends Renderer.LensExtension {
   kubeObjectDetailItems = [
@@ -77,6 +76,15 @@ export default class ValsRenderer extends Renderer.LensExtension {
 
   customResources = [ValsSecret, DbSecret];
 
-  // How the host shows the printer columns of a `ValsSecret` in its details, above the panel. A `DbSecret` has none.
-  customResourceColumns = [Renderer.K8sApi.columnsFor(ValsSecret, { columns: valsSecretColumns })];
+  // The printer columns that the host would show above the panel of a `ValsSecret`, although the details have both
+  // values elsewhere: the kind of the target in "Target Status", and the Ready condition in the host's conditions. Both
+  // are set only with `spec.target`, so without one the rows would be empty. A `DbSecret` has no printer columns.
+  customResourceColumns = [
+    Renderer.K8sApi.columnsFor(ValsSecret, {
+      columns: {
+        Target: { hidden: true },
+        Ready: { hidden: true },
+      },
+    }),
+  ];
 }

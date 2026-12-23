@@ -83,9 +83,9 @@ const DrawerItem = ({ name, hidden, children }: { name: string; hidden?: boolean
 // A date, as the text it was given; the host formats it in the user's locale and time zone.
 const LocaleDate = ({ date }: { date: string }) => React.createElement("time", null, date);
 
-// A badge, as its label with its class, and with its tooltip as the title when the tooltip is a text.
-const Badge = ({ label, className, tooltip }: { label?: React.ReactNode; className?: string; tooltip?: unknown }) =>
-  React.createElement("span", { className, title: typeof tooltip === "string" ? tooltip : undefined }, label);
+// A badge, as its label, with its tooltip as the title when the tooltip is a text.
+const Badge = ({ label, tooltip }: { label?: React.ReactNode; tooltip?: unknown }) =>
+  React.createElement("span", { title: typeof tooltip === "string" ? tooltip : undefined }, label);
 
 // An item of a menu, as a list item. Like the host's, it calls `onClick` also when disabled: the host keeps a disabled
 // item from being clicked with CSS only.

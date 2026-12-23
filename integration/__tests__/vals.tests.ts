@@ -89,12 +89,10 @@ describe.skipIf(!(await appReady({ cluster: true })))("ValsSecret and DbSecret v
     expect(await openDetails(frame, row, "test", "Secret")).toBe("test-credentials");
 
     // The host ignores a column of `customResourceColumns` that the CRD does
-    // not have, without a log line. It then shows the row of the column
-    // anyway, with no text for a value that is not set: so Ready reads "-" only
-    // when the extension renders it, and Target is missing only when it is
-    // hidden.
-    expect(await detailsItemText(frame, "Ready")).toBe("-");
-    expect(await printerColumnNames(frame)).toEqual(["Ready"]);
+    // not have, without a log line, and shows the row of the column, also for
+    // a value that is not set: so no row is left only when the names of both
+    // hidden columns, Target and Ready, match the CRD.
+    expect(await printerColumnNames(frame)).toEqual([]);
   });
 
   it("requests a refresh of a ValsSecret from the toolbar of its details", async () => {

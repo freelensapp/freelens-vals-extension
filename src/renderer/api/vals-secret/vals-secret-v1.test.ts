@@ -50,24 +50,6 @@ describe("ValsSecret (v1)", () => {
     });
   });
 
-  describe("getReadyStatus", () => {
-    const condition = { lastTransitionTime: "2026-12-20T08:00:00Z", reason: "Test", message: "" };
-
-    it("returns the status of the Ready condition", () => {
-      const conditions = [
-        { ...condition, type: "Other", status: "True" as const },
-        { ...condition, type: "Ready", status: "False" as const },
-      ];
-
-      expect(ValsSecret.getReadyStatus(build({ data: {}, target }, { conditions }))).toBe("False");
-    });
-
-    it("returns undefined without a status or a Ready condition", () => {
-      expect(ValsSecret.getReadyStatus(build({ data: {} }))).toBeUndefined();
-      expect(ValsSecret.getReadyStatus(build({ data: {} }, { conditions: [] }))).toBeUndefined();
-    });
-  });
-
   describe("refresh", () => {
     const requested = "2026-11-25T12:00:00.000Z";
 

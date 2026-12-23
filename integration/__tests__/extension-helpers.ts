@@ -809,10 +809,15 @@ export async function detailsItemText(frame: Frame, itemName: string): Promise<s
 
 /**
  * The names of the printer columns that the host shows in the open details
- * drawer, above the panel of the extension.
+ * drawer, above the panel of the extension. The host's part of the details is
+ * there, with no height, also when it has nothing to show.
  */
 export async function printerColumnNames(frame: Frame): Promise<string[]> {
-  return frame.locator(".KubeObjectDetails .CustomResourceDetails .DrawerItem > .name").allTextContents();
+  const hostDetails = frame.locator(".KubeObjectDetails .CustomResourceDetails");
+
+  await hostDetails.waitFor({ state: "attached", ...viewTimeout });
+
+  return hostDetails.locator(".DrawerItem > .name").allTextContents();
 }
 
 /**
