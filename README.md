@@ -35,15 +35,80 @@ secret, never its value.
 
 [Video Demo](https://github.com/user-attachments/assets/605ff6cc-c82b-400d-8b91-92241f9d6a00)
 
-![The Vals Secrets of a cluster, each with the Secret it writes and the number of its data keys, dark theme](docs/screenshots/vals-secrets-dark.png)
+<picture>
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="https://github.com/freelensapp/freelens-vals-extension/raw/main/docs/screenshots/vals-secrets-dark.png"
+  >
+  <source
+    media="(prefers-color-scheme: light)"
+    srcset="https://github.com/freelensapp/freelens-vals-extension/raw/main/docs/screenshots/vals-secrets-light.png"
+  >
+  <img
+    alt="The Vals Secrets of a cluster, each with the Secret it writes and the number of its data keys"
+    src="https://github.com/freelensapp/freelens-vals-extension/raw/main/docs/screenshots/vals-secrets-dark.png"
+  >
+</picture>
 
-![The details of a ValsSecret: its Secret with the Secret's annotations, its refresh, the references of its data and a template, dark theme](docs/screenshots/vals-secret-details-dark.png)
+<picture>
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="https://github.com/freelensapp/freelens-vals-extension/raw/main/docs/screenshots/vals-details-dark.png"
+  >
+  <source
+    media="(prefers-color-scheme: light)"
+    srcset="https://github.com/freelensapp/freelens-vals-extension/raw/main/docs/screenshots/vals-details-light.png"
+  >
+  <img
+    alt="The details of a ValsSecret: its Secret with the Secret's annotations, its refresh, the references of its data and a template"
+    src="https://github.com/freelensapp/freelens-vals-extension/raw/main/docs/screenshots/vals-details-dark.png"
+  >
+</picture>
 
-![The menu of a ValsSecret, with Refresh next to the items of Freelens, dark theme](docs/screenshots/vals-secret-menu-dark.png)
+<picture>
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="https://github.com/freelensapp/freelens-vals-extension/raw/main/docs/screenshots/vals-menu-dark.png"
+  >
+  <source
+    media="(prefers-color-scheme: light)"
+    srcset="https://github.com/freelensapp/freelens-vals-extension/raw/main/docs/screenshots/vals-menu-light.png"
+  >
+  <img
+    alt="The menu of a ValsSecret, with Refresh next to the items of Freelens"
+    src="https://github.com/freelensapp/freelens-vals-extension/raw/main/docs/screenshots/vals-menu-dark.png"
+  >
+</picture>
 
-![The details of a ValsSecret with a custom target: the ConfigMap it renders, and the one it wrote with its last apply, dark theme](docs/screenshots/vals-secret-target-dark.png)
+<picture>
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="https://github.com/freelensapp/freelens-vals-extension/raw/main/docs/screenshots/vals-target-dark.png"
+  >
+  <source
+    media="(prefers-color-scheme: light)"
+    srcset="https://github.com/freelensapp/freelens-vals-extension/raw/main/docs/screenshots/vals-target-light.png"
+  >
+  <img
+    alt="The details of a ValsSecret with a custom target: the ConfigMap it renders, and the one it wrote with its last apply"
+    src="https://github.com/freelensapp/freelens-vals-extension/raw/main/docs/screenshots/vals-target-dark.png"
+  >
+</picture>
 
-![The DB Secrets of a cluster and the details of one: its Secret with the lease of the credentials, the Vault mount and role, and the workload it restarts, dark theme](docs/screenshots/db-secret-details-dark.png)
+<picture>
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="https://github.com/freelensapp/freelens-vals-extension/raw/main/docs/screenshots/db-details-dark.png"
+  >
+  <source
+    media="(prefers-color-scheme: light)"
+    srcset="https://github.com/freelensapp/freelens-vals-extension/raw/main/docs/screenshots/db-details-light.png"
+  >
+  <img
+    alt="The DB Secrets of a cluster and the details of one: its Secret with the lease of the credentials, the Vault mount and role, and the workload it restarts"
+    src="https://github.com/freelensapp/freelens-vals-extension/raw/main/docs/screenshots/db-details-dark.png"
+  >
+</picture>
 
 ## Requirements
 
