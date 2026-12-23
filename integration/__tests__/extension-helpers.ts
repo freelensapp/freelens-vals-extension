@@ -808,6 +808,14 @@ export async function detailsItemText(frame: Frame, itemName: string): Promise<s
 }
 
 /**
+ * The names of the printer columns that the host shows in the open details
+ * drawer, above the panel of the extension.
+ */
+export async function printerColumnNames(frame: Frame): Promise<string[]> {
+  return frame.locator(".KubeObjectDetails .CustomResourceDetails .DrawerItem > .name").allTextContents();
+}
+
+/**
  * Opens the details of the row's object, whose name is given, and returns the
  * value of the item of the extension's panel with the name, after checking
  * that the host's error boundary rendered no error view in the drawer in place

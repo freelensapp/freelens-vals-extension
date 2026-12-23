@@ -21,8 +21,8 @@ OpenBao.
 The extension lives in the cluster sidebar under **Vals**: **Vals Secrets**
 and **DB Secrets**, each object with the `Secret` it writes. Each kind has a
 details panel, next to the printer columns, the conditions and the events
-that Freelens shows for any custom resource: the annotations of the written
-`Secret`, such as the time of its last update or the lease of the database
+that Freelens shows for any custom resource, with `Ready` of a `ValsSecret` as
+a colored badge: the annotations of the written `Secret`, such as the time of its last update or the lease of the database
 credentials, the `ref` of every data source, the templates, the databases
 whose password the operator updates, the workloads it restarts, and a custom
 target with its last apply. The written `Secret`, the rollout targets and the
@@ -166,7 +166,10 @@ well, and in DB Secrets the mount and the role.
 
 Each kind has a details panel in the drawer, next to what Freelens shows for
 any custom resource: the printer columns of its CRD, the conditions and the
-events.
+events. Of the printer columns of a `ValsSecret`, `Ready` is a colored badge,
+Ready, Not Ready or Unknown, or `-` without the condition, which vals-operator
+sets only for a custom target; `Target`, the kind of the custom target, is left
+out, as Target Status of the panel shows it with a link to the resource.
 
 - **ValsSecret**:
   - the `Secret` it writes, as a link, with the annotations of the `Secret`,

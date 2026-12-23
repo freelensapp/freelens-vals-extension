@@ -182,8 +182,9 @@ function TargetStatusItems({ object, status }: { object: ValsSecret; status: Tar
   );
 }
 
-// The host shows the printer columns of the CRD, Target and Ready, and the conditions, with their reason and message in
-// the tooltip, above the panel.
+// The host shows the printer columns of the CRD and the conditions, with their reason and message in the tooltip, above
+// the panel. Of the columns, Ready is a badge and Target is hidden (`../printer-columns.tsx`): "Target Status" shows the
+// kind of the target, so it has to stay here.
 export const ValsSecretDetails = observer(({ object }: ValsSecretDetailsProps) => {
   const spec = object.spec;
   const secretName = ValsSecret.getSecretName(object);

@@ -167,6 +167,11 @@ export class ValsSecret extends Renderer.K8sApi.LensExtensionKubeObject<
     return Object.keys(object.spec?.data ?? {}).length;
   }
 
+  /** The status of the `Ready` condition, or `undefined` without it: the operator sets it only with `spec.target`. */
+  static getReadyStatus(object: ValsSecret): ConditionStatus | undefined {
+    return object.status?.conditions?.find(({ type }) => type === "Ready")?.status;
+  }
+
   /** The value of the `refresh-requested-at` annotation, or `undefined` without it. */
   static getRefreshRequestedAt(object: ValsSecret): string | undefined {
     return object.metadata.annotations?.[refreshRequestedAtAnnotation] || undefined;

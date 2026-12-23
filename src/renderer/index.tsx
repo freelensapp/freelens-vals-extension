@@ -12,6 +12,7 @@ import { ValsIcon } from "./icons";
 import { ValsSecretRefreshMenuItem } from "./menus/vals-secret-refresh-menu-item";
 import { DbSecretsPage } from "./pages/db-secrets-page";
 import { ValsSecretsPage } from "./pages/vals-secrets-page";
+import { valsSecretColumns } from "./printer-columns";
 
 export default class ValsRenderer extends Renderer.LensExtension {
   kubeObjectDetailItems = [
@@ -75,4 +76,7 @@ export default class ValsRenderer extends Renderer.LensExtension {
   ];
 
   customResources = [ValsSecret, DbSecret];
+
+  // How the host shows the printer columns of a `ValsSecret` in its details, above the panel. A `DbSecret` has none.
+  customResourceColumns = [Renderer.K8sApi.columnsFor(ValsSecret, { columns: valsSecretColumns })];
 }
