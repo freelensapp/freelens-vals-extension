@@ -130,8 +130,8 @@ pnpm type:check:environments   # Environment tests
 # Linting & formatting
 pnpm biome:check          # TypeScript/TSX, JS, JSON, CSS, SCSS, HTML, YAML, Markdown (biome)
 pnpm biome:fix            # Auto-fix the formats above
-pnpm trunk:check          # TOML, shell, workflows, yamllint, and Biome again (changed files)
-pnpm trunk:fix            # Auto-fix TOML, shell, and the Biome formats
+pnpm trunk:check          # TOML, shell, dotenv, workflows, yamllint, and Biome again (changed files)
+pnpm trunk:fix            # Auto-fix TOML, shell, dotenv, and the Biome formats
 pnpm lint:check           # Alias for biome:check
 pnpm lint:fix             # Alias for biome:fix
 pnpm knip:check           # Unused files, unused and unlisted dependencies (knip)
@@ -385,6 +385,18 @@ A new kind, or a new version of a kind, takes the same set of files as
 Then check the result in Freelens dev ("Checking the Extension in Freelens
 Dev"): the page lists the test object, the details show every field, the
 menu items work, and the resource is gone from the Custom Resources tree.
+
+### Following vals-operator
+
+`.versions.env` has the newest release of vals-operator that the extension is
+checked against, for Renovate alone; nothing reads it. A pull request of
+Renovate that raises it, labelled `upstream`, announces a release. Compare the
+Go types in `apis/` and the CRDs in `config/crd/bases/` with the models, and
+look for a new kind, API version, field or annotation. What it needs goes on
+the branch of that pull request, or in one of its own that is merged first, so
+that the file never names a release that nobody has looked at. `examples/crds/`
+and the versions named in the models and in `README.md` do not have to follow
+it: they move when a release changes the CRDs.
 
 ## Renderer Components
 
@@ -1244,7 +1256,7 @@ console.
 ## Code Style
 
 - **Biome** formats **TypeScript/TSX, JS, JSON, CSS, SCSS, HTML, YAML, Markdown**: double quotes, semicolons, trailing commas, 2-space indent, 120 char line width — use `pnpm biome:fix`
-- **Trunk** formats **TOML and shell scripts**, and runs the linters for formats not covered by Biome (yamllint, actionlint, shellcheck) — use `pnpm trunk:fix`
+- **Trunk** formats **TOML, shell scripts and dotenv files** (`.versions.env`), and runs the linters for formats not covered by Biome (yamllint, actionlint, shellcheck) — use `pnpm trunk:fix`
 - Import order (enforced by biome organizeImports): built-in modules → `@freelensapp/**` → packages → relative paths
 - React 19; JSX compiles to `react/jsx-runtime` imports, which the build maps to the host's React
 - **No emoji** in Markdown files (`.md`), comments, or any source code
