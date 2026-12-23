@@ -91,16 +91,23 @@ describe("ObjectAnnotations", () => {
       expect(warn).not.toHaveBeenCalled();
     });
 
-    it.each([
-      ["a failed request", failedRequest(500, "etcdserver: request timed out"), "etcdserver: request timed out"],
-      ["a request without an answer", new Error("Failed to fetch"), "Failed to fetch"],
-      ["a denial in plain text", "Forbidden by the proxy", "Forbidden by the proxy"],
-    ])("is hidden and logs a warning that names the object for %s", async (_, error, reason) => {
-      const warn = await failSecondRead(error);
+    it("is hidden and logs a warning that names the object for another status code", async () => {
+      const warn = await failSecondRead(failedRequest(500, "etcdserver: request timed out"));
 
       expect(warn).toHaveBeenCalledExactlyOnceWith(
-        `[@freelensapp/vals-extension]: cannot read the annotations of Secret vals/written: ${reason}`,
+        "[@freelensapp/vals-extension]: cannot read the annotations of Secret vals/written: etcdserver: request timed out",
       );
+    });
+
+    it.each([
+      // An object that does not exist: the host rejects the `items: null` of an empty list of metadata.
+      ["an empty list", new Error("GET multiple request to /api/v1/secrets returned not an array: null")],
+      ["a request without an answer", new Error("Failed to fetch")],
+      ["a denial in plain text", "Forbidden by the proxy"],
+    ])("is hidden without a log line for %s", async (_, error) => {
+      const warn = await failSecondRead(error);
+
+      expect(warn).not.toHaveBeenCalled();
     });
 
     it("logs nothing for an aborted request", async () => {
