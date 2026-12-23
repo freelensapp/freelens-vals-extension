@@ -20,15 +20,14 @@ OpenBao.
 
 The extension lives in the cluster sidebar under **Vals**: **Vals Secrets**
 and **DB Secrets**, each object with the `Secret` it writes. Each kind has a
-details panel, next to the printer columns, the conditions and the events
-that Freelens shows for any custom resource: the annotations of the written
-`Secret`, such as the time of its last update or the lease of the database
-credentials, the `ref` of every data source, the templates, the databases
-whose password the operator updates, the workloads it restarts, and a custom
-target with its last apply. The written `Secret`, the rollout targets and the
-custom target link to their details in Freelens. The menu of a `ValsSecret`
-refreshes it: vals-operator reads the backend again, without waiting for the
-TTL.
+details panel, next to the conditions and the events that Freelens shows for
+any custom resource: the annotations of the written `Secret`, such as the time
+of its last update or the lease of the database credentials, the `ref` of every
+data source, the templates, the databases whose password the operator updates,
+the workloads it restarts, and a custom target with its last apply. The
+written `Secret`, the rollout targets and the custom target link to their
+details in Freelens. The menu of a `ValsSecret` refreshes it: vals-operator
+reads the backend again, without waiting for the TTL.
 
 Of the objects that the operator writes, the extension reads the metadata
 only: it never reads the data of a `Secret`, and shows the reference of a
@@ -165,8 +164,9 @@ well, and in DB Secrets the mount and the role.
 ### Details
 
 Each kind has a details panel in the drawer, next to what Freelens shows for
-any custom resource: the printer columns of its CRD, the conditions and the
-events.
+any custom resource: the conditions and the events. The printer columns of a
+`ValsSecret`, Target and Ready, are left out, as Target Status and the
+conditions show the same.
 
 - **ValsSecret**:
   - the `Secret` it writes, as a link, with the annotations of the `Secret`,

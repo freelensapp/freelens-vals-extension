@@ -75,4 +75,16 @@ export default class ValsRenderer extends Renderer.LensExtension {
   ];
 
   customResources = [ValsSecret, DbSecret];
+
+  // The printer columns that the host would show above the panel of a `ValsSecret`, although the details have both
+  // values elsewhere: the kind of the target in "Target Status", and the Ready condition in the host's conditions. Both
+  // are set only with `spec.target`, so without one the rows would be empty. A `DbSecret` has no printer columns.
+  customResourceColumns = [
+    Renderer.K8sApi.columnsFor(ValsSecret, {
+      columns: {
+        Target: { hidden: true },
+        Ready: { hidden: true },
+      },
+    }),
+  ];
 }

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { Renderer } from "@freelensapp/extensions";
+import { Common, Renderer } from "@freelensapp/extensions";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ObjectAnnotations } from "./object-annotations";
@@ -18,17 +18,18 @@ function mockApi(list: (...args: unknown[]) => Promise<unknown>) {
 
 const object = (annotations: string[]) => ({ getAnnotations: (filter?: boolean) => (filter ? annotations : []) });
 
-const renderSecretAnnotations = (revision = "1") =>
-  render(
-    <ObjectAnnotations
-      title="Secret Annotations"
-      apiVersion="v1"
-      kind="Secret"
-      name="written"
-      namespace="vals"
-      revision={revision}
-    />,
-  );
+const secretAnnotations = (revision: string) => (
+  <ObjectAnnotations
+    title="Secret Annotations"
+    apiVersion="v1"
+    kind="Secret"
+    name="written"
+    namespace="vals"
+    revision={revision}
+  />
+);
+
+const renderSecretAnnotations = (revision = "1") => render(secretAnnotations(revision));
 
 afterEach(() => {
   cleanup();
@@ -66,15 +67,61 @@ describe("ObjectAnnotations", () => {
     expect(screen.queryByRole("group")).toBeNull();
   });
 
-  it("is hidden when the object cannot be read", async () => {
-    const api = mockApi(async () => {
-      throw new Error("forbidden");
+  describe("when the object cannot be read", () => {
+    // As the host's `JsonApiErrorParsed`, which is no `Error`.
+    const failedRequest = (code: number, message: string) => ({ code, toString: () => message });
+
+    // Shows the annotations first, so that the item that goes away shows that the failure was handled.
+    const failSecondRead = async (error: unknown) => {
+      const warn = vi.spyOn(Common.logger, "warn").mockReset();
+      const api = mockApi(async () => [object(["a=1"])]);
+      const { rerender } = renderSecretAnnotations("1");
+
+      await screen.findByRole("group");
+      api.list.mockRejectedValueOnce(error);
+      rerender(secretAnnotations("2"));
+      await waitFor(() => expect(screen.queryByRole("group")).toBeNull());
+
+      return warn;
+    };
+
+    it("is hidden without a log line for a 403", async () => {
+      const warn = await failSecondRead(failedRequest(403, "secrets is forbidden"));
+
+      expect(warn).not.toHaveBeenCalled();
     });
 
-    renderSecretAnnotations();
+    it("is hidden and logs a warning that names the object for another status code", async () => {
+      const warn = await failSecondRead(failedRequest(500, "etcdserver: request timed out"));
 
-    await waitFor(() => expect(api.list).toHaveBeenCalled());
-    expect(screen.queryByRole("group")).toBeNull();
+      expect(warn).toHaveBeenCalledExactlyOnceWith(
+        "[@freelensapp/vals-extension]: cannot read the annotations of Secret vals/written: etcdserver: request timed out",
+      );
+    });
+
+    it.each([
+      // An object that does not exist: the host rejects the `items: null` of an empty list of metadata.
+      ["an empty list", new Error("GET multiple request to /api/v1/secrets returned not an array: null")],
+      ["a request without an answer", new Error("Failed to fetch")],
+      ["a denial in plain text", "Forbidden by the proxy"],
+    ])("is hidden without a log line for %s", async (_, error) => {
+      const warn = await failSecondRead(error);
+
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it("logs nothing for an aborted request", async () => {
+      const warn = vi.spyOn(Common.logger, "warn").mockReset();
+      let abort = () => {};
+      mockApi(() => new Promise((_, reject) => (abort = () => reject(new Error("The operation was aborted")))));
+      const { unmount } = renderSecretAnnotations();
+
+      unmount();
+      abort();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(warn).not.toHaveBeenCalled();
+    });
   });
 
   it("is hidden when the cluster does not serve the kind", () => {
@@ -88,16 +135,7 @@ describe("ObjectAnnotations", () => {
     const { rerender } = renderSecretAnnotations("1");
 
     await screen.findByRole("group");
-    rerender(
-      <ObjectAnnotations
-        title="Secret Annotations"
-        apiVersion="v1"
-        kind="Secret"
-        name="written"
-        namespace="vals"
-        revision="2"
-      />,
-    );
+    rerender(secretAnnotations("2"));
 
     await waitFor(() => expect(api.list).toHaveBeenCalledTimes(2));
   });

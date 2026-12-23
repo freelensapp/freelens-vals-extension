@@ -22,6 +22,7 @@ import {
   openDetails,
   openKindCluster,
   openListPage,
+  printerColumnNames,
   rowCells,
   setUpCluster,
   tearDownCluster,
@@ -86,6 +87,12 @@ describe.skipIf(!(await appReady({ cluster: true })))("ValsSecret and DbSecret v
     const [row] = await openListPage(frame, "vals-secrets", ["test"]);
 
     expect(await openDetails(frame, row, "test", "Secret")).toBe("test-credentials");
+
+    // The host ignores a column of `customResourceColumns` that the CRD does
+    // not have, without a log line, and shows the row of the column, also for
+    // a value that is not set: so no row is left only when the names of both
+    // hidden columns, Target and Ready, match the CRD.
+    expect(await printerColumnNames(frame)).toEqual([]);
   });
 
   it("requests a refresh of a ValsSecret from the toolbar of its details", async () => {

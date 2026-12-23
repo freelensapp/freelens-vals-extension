@@ -126,6 +126,9 @@ export const Renderer = {
   K8sApi: {
     // The host finds no API without a cluster; a test that needs one spies on `getApiByKind`.
     apiManager: { getApiByKind: (): undefined => undefined },
+    // The host reads the code from each shape that a failed request rejects with; a test rejects with an object that
+    // has it as its `code`.
+    getStatusCode: (error: unknown) => (error as { code?: number } | undefined)?.code,
     LensExtensionKubeObject,
     KubeApi: class KubeApi {},
     KubeObjectStore: class KubeObjectStore {},
@@ -135,5 +138,6 @@ export const Renderer = {
 export const Common = {
   logger: {
     info: vi.fn(),
+    warn: vi.fn(),
   },
 };

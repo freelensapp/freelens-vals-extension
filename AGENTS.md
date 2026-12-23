@@ -281,7 +281,9 @@ the status never shows it, and the tooltips name both causes. The
 details show the requested and the handled value, with a "Pending" badge. The
 patch runs in `onClick`, where an error does not reach the host's error
 boundary, so `patchObject` (`src/renderer/menus/patch-object.ts`) shows a failure with
-`Notifications.error`. `DbSecret` has no such item: a refresh there would issue
+`Notifications.error`: the message of the server, after a wording of its own for
+a 403, a 404 and a 409, which it tells apart with `K8sApi.getStatusCode`, not by
+the text of the error. `DbSecret` has no such item: a refresh there would issue
 new credentials and revoke the old lease, and the operator does not read the
 annotation on it. The deprecated `vals-operator.digitalis.io/force` is not
 used.
@@ -291,6 +293,30 @@ it calls `onClick` also when the item is disabled, so the handler checks the
 state itself, and the tooltip of a disabled item's icon never shows. The
 Refresh item restores the pointer events on its pending item with its CSS
 module, so that the tooltip says why it is disabled.
+
+The host shows the printer columns of a custom resource
+(`additionalPrinterColumns` of its CRD, without `Age`) in its details, above the
+panel of the extension, each with its raw value. `customResourceColumns`, built
+with `Renderer.K8sApi.columnsFor`, changes that per model: `{ hidden: true }`
+leaves a column out, and `{ Render }` renders it with a component. It has one
+entry, for `ValsSecret`, which hides both of its columns; `DbSecret` has no
+printer columns. A hidden column needs its value elsewhere in the details, or
+they do not show it at all:
+
+- `Target`, the kind of the custom target, is in "Target Status" of the panel,
+  with a link to the object.
+- `Ready` is in the conditions of the host, right below the printer columns, as
+  a colored badge with the reason and the message in its tooltip.
+
+The operator sets both only with `spec.target`, and the host renders the row of
+a column whatever its `Render` returns, so a rendered column would leave an
+empty row in the details of every other `ValsSecret`.
+
+The key is the `name` of the column exactly as the CRD writes it. The host
+ignores a name that the CRD does not have, without a log line, so that one
+registration fits releases that add or drop a column; a misspelled name fails
+the same way, and the column shows as the host shows it. The integration test of
+the `ValsSecret` details checks both names.
 
 A page gets the host's store with `getServedStore()` of
 `src/renderer/components/kind-not-served.tsx`, which returns `undefined`
@@ -367,7 +393,9 @@ A new kind, or a new version of a kind, takes the same set of files as
    of the newest version the cluster serves.
 4. **The details panel** per version in `src/renderer/details/`, registered in
    `kubeObjectDetailItems` with `Renderer.K8sApi.detailsFor` and the version's
-   model class.
+   model class. For the printer columns of the version, an entry of
+   `customResourceColumns` hides the ones the details show elsewhere and
+   renders the ones whose raw value says little.
 5. **Menu items** per version in `src/renderer/menus/`, registered in
    `kubeObjectMenuItems` with `Renderer.K8sApi.menuItemFor` and the version's
    model class, only for what the resource supports: a
@@ -480,6 +508,13 @@ mechanism; this is the list to check a change against.
 - **No instance method on a KubeObject subclass.** The objects from the host
   do not have it, and the call throws. Nothing checks it
   ("CRD KubeObject Pattern").
+- **A printer column is named as in the CRD, and the value of a hidden one is
+  elsewhere in the details.** The host ignores a key of
+  `customResourceColumns` that is no `name` of a printer column, and shows the
+  column its own way. A hidden column whose value neither the panel nor the
+  host's conditions show is missing from the details. Only a cluster with the
+  CRD shows either; the integration test of the `ValsSecret` details checks the
+  names ("CRD KubeObject Pattern").
 - **A component that chooses the version through `getStore()` is an
   `observer`.** The host registers a CRD's APIs after the cluster frame has
   loaded the CRDs; a component that is not an `observer` and rendered before
@@ -936,6 +971,8 @@ either process:
   (the written `Secret`, the data count, the Vault mount and role), and the
   details of one object show the extension's panel, with its `Secret` or
   `Vault Mount` item, and no error view of the host's error boundary. The
+  host shows no printer column above the panel of the `ValsSecret`: the row of
+  a column that the registration misses would be there with no text. The
   Refresh icon in the toolbar of the details of a `ValsSecret` sets the
   `refresh-requested-at` annotation, read back through the cluster; no
   operator runs, so the request stays pending, and the test checks that the
