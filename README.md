@@ -33,11 +33,9 @@ Of the objects that the operator writes, the extension reads the metadata
 only: it never reads the data of a `Secret`, and shows the reference of a
 secret, never its value.
 
-### Video
-
 [Video Demo](https://github.com/user-attachments/assets/605ff6cc-c82b-400d-8b91-92241f9d6a00)
 
-### Screenshots
+### Example screens
 
 <picture>
   <source
