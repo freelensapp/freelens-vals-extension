@@ -282,7 +282,9 @@ the status never shows it, and the tooltips name both causes. The
 details show the requested and the handled value, with a "Pending" badge. The
 patch runs in `onClick`, where an error does not reach the host's error
 boundary, so `patchObject` (`src/renderer/menus/patch-object.ts`) shows a failure with
-`Notifications.error`. `DbSecret` has no such item: a refresh there would issue
+`Notifications.error`: the message of the server, after a wording of its own for
+a 403, a 404 and a 409, which it tells apart with `K8sApi.getStatusCode`, not by
+the text of the error. `DbSecret` has no such item: a refresh there would issue
 new credentials and revoke the old lease, and the operator does not read the
 annotation on it. The deprecated `vals-operator.digitalis.io/force` is not
 used.
